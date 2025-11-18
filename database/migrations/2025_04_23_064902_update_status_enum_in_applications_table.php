@@ -1,9 +1,8 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -12,9 +11,24 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('applications', function (Blueprint $table) {
-            DB::statement("ALTER TABLE applications MODIFY COLUMN status ENUM('pending', 'request_application', 'request_document', 'acceptance_terms', 'success', 'confirm', 'cancel', 'reject') DEFAULT 'pending'");
-        });
+        // ถ้าเป็น sqlite ให้ข้าม เพราะคำสั่ง ALTER ... MODIFY ใช้ได้แค่ MySQL
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
+        DB::statement("
+            ALTER TABLE applications 
+            MODIFY COLUMN status ENUM(
+                'pending',
+                'request_application',
+                'request_document',
+                'acceptance_terms',
+                'success',
+                'confirm',
+                'cancel',
+                'reject'
+            ) DEFAULT 'pending'
+        ");
     }
 
     /**
@@ -22,8 +36,22 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('applications', function (Blueprint $table) {
-            //
-        });
+        // ถ้าเป็น sqlite ให้ข้ามเหมือนกัน
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
+        // ย้อนกลับไปชุด ENUM ก่อนหน้า (ตาม logic เดิมของโปรเจกต์)
+        DB::statement("
+            ALTER TABLE applications 
+            MODIFY COLUMN status ENUM(
+                'pending',
+                'request_application',
+                'request_document',
+                'terms',
+                'success',
+                'fail'
+            ) DEFAULT 'pending'
+        ");
     }
 };
